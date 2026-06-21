@@ -1,0 +1,997 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<meta name="theme-color" content="#0e0f13" />
+<title>Glossa — учи слова</title>
+<link rel="manifest" href="/manifest.json" />
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  /* ========= ТЕМЫ ========= */
+  :root, [data-theme="dark"] {
+    --bg: #0e0f13; --surface: #171922; --surface-2: #1f2230;
+    --text: #f1f3f8; --muted: #8a90a3; --border: #262a39;
+    --primary: #7c5cff; --primary-2: #a48bff;
+    --good: #34d399; --bad: #f87171; --warn: #fbbf24;
+    --shadow: 0 10px 40px -10px rgba(0,0,0,.6);
+  }
+  [data-theme="light"] {
+    --bg: #f6f7fb; --surface: #ffffff; --surface-2: #eef0f6;
+    --text: #11131a; --muted: #6b7280; --border: #e3e6ef;
+    --primary: #6750e4; --primary-2: #8b78ff;
+    --good: #10b981; --bad: #ef4444; --warn: #f59e0b;
+    --shadow: 0 8px 30px -12px rgba(20,20,40,.18);
+  }
+  [data-theme="forest"] {
+    --bg: #0e1612; --surface: #14201b; --surface-2: #1c2b25;
+    --text: #e8f3ec; --muted: #8aa498; --border: #233830;
+    --primary: #4ade80; --primary-2: #86efac;
+    --good: #22c55e; --bad: #f87171; --warn: #fbbf24;
+    --shadow: 0 10px 40px -10px rgba(0,20,10,.6);
+  }
+  [data-theme="neon"] {
+    --bg: #07060f; --surface: #0f0d22; --surface-2: #181432;
+    --text: #f5f3ff; --muted: #9b94c7; --border: #2a2350;
+    --primary: #00f0ff; --primary-2: #ff2bd6;
+    --good: #00f0a8; --bad: #ff3b8a; --warn: #ffd000;
+    --shadow: 0 0 30px -5px rgba(0,240,255,.35);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin:0; padding:0; height:100%; background:var(--bg); color:var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, system-ui, sans-serif;
+    font-size: 16px; overscroll-behavior: none; }
+  body { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  input, textarea, select {
+    width:100%; background:var(--surface-2); border:1px solid var(--border); color:var(--text);
+    border-radius:14px; padding:14px 16px; outline:none; transition:border-color .15s;
+  }
+  input:focus, textarea:focus, select:focus { border-color: var(--primary); }
+  textarea { resize: vertical; min-height: 84px; }
+  label { display:block; font-size:13px; color:var(--muted); margin: 14px 0 6px; }
+
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    padding:14px 18px; border-radius:14px; border:none; background:var(--surface-2);
+    color:var(--text); cursor:pointer; transition:transform .08s, background .15s, opacity .15s;
+    font-weight:600; user-select:none; }
+  .btn:active { transform: scale(.97); }
+  .btn-primary { background: linear-gradient(135deg, var(--primary), var(--primary-2)); color:#fff; box-shadow: var(--shadow); }
+  .btn-ghost { background: transparent; border:1px solid var(--border); }
+  .btn-danger { background: var(--bad); color:#fff; }
+  .btn-block { width:100%; }
+  .btn-lg { padding:18px 20px; font-size:17px; }
+
+  /* ========= APP SHELL ========= */
+  #app { min-height: 100dvh; display:flex; flex-direction:column; }
+  .screen { display:none; flex:1; flex-direction:column; }
+  .screen.active { display:flex; }
+
+  /* ========= ЛЕНДОС ========= */
+  #landing { padding: 24px; gap: 16px; justify-content:center; align-items:stretch; }
+  #landing .brand { text-align:center; margin-bottom: 32px; }
+  #landing .brand h1 { font-size: 44px; margin: 0; letter-spacing: -1.5px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-2));
+    -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #landing .brand p { color: var(--muted); margin: 8px 0 0; font-size: 15px; }
+  .big-action { padding: 28px 22px; border-radius: 22px; font-size: 19px; font-weight: 700;
+    border:none; cursor:pointer; min-height: 130px; display:flex; flex-direction:column;
+    align-items:flex-start; justify-content:space-between; text-align:left;
+    transition: transform .1s; }
+  .big-action:active { transform: scale(.98); }
+  .big-action .sub { font-size: 13px; font-weight: 500; opacity: .85; margin-top: 8px; }
+  .big-action .ico { font-size: 28px; }
+  .ba-start { background: linear-gradient(135deg, var(--primary), var(--primary-2)); color:#fff; box-shadow: var(--shadow); }
+  .ba-end { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+
+  /* ========= ОНБОРДИНГ ========= */
+  #onboarding { padding: 28px 24px; justify-content:space-between; gap:24px; }
+  .ob-slide { flex:1; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; }
+  .ob-emoji { font-size: 84px; margin-bottom: 24px; }
+  .ob-title { font-size: 26px; font-weight: 700; margin: 0 0 12px; }
+  .ob-text { color: var(--muted); font-size: 15px; line-height: 1.5; max-width: 320px; }
+  .ob-dots { display:flex; gap:8px; justify-content:center; margin: 16px 0; }
+  .ob-dot { width:8px; height:8px; border-radius:50%; background:var(--border); transition: all .2s; }
+  .ob-dot.active { background: var(--primary); width:24px; }
+
+  /* ========= MAIN APP ========= */
+  #main { padding-bottom: 88px; }
+  .topbar { padding: 18px 20px 12px; display:flex; align-items:center; justify-content:space-between; }
+  .topbar h2 { margin:0; font-size: 22px; letter-spacing: -.5px; }
+  .topbar .badge { background: var(--surface-2); color:var(--muted); border-radius:999px; padding: 4px 10px; font-size:12px; }
+  .tab-content { display:none; padding: 0 20px 20px; flex:1; }
+  .tab-content.active { display:block; }
+
+  /* ========= TAB BAR ========= */
+  .tabbar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface);
+    border-top: 1px solid var(--border); display:flex; padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+    z-index: 50; }
+  .tabbar button { flex:1; background:none; border:none; padding: 8px 4px; color: var(--muted);
+    display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer;
+    border-radius: 12px; transition: color .15s, background .15s; font-size: 11px; font-weight: 600; }
+  .tabbar button.active { color: var(--primary); }
+  .tabbar button .ti { font-size: 22px; line-height: 1; }
+
+  /* ========= КАРТОЧКИ (УЧИТЬ) ========= */
+  .deck { position: relative; height: 60dvh; min-height: 380px; max-height: 520px;
+    margin: 12px 0 20px; perspective: 1600px; touch-action: none; }
+  .card {
+    position: absolute; inset: 0; will-change: transform;
+    transition: transform .35s cubic-bezier(.34,1.56,.64,1), opacity .25s;
+  }
+  .card-inner {
+    position: absolute; inset: 0; transform-style: preserve-3d;
+    transition: transform .6s cubic-bezier(.4,0.2,0.2,1);
+    border-radius: 24px;
+  }
+  .card.flipped .card-inner { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute; inset: 0;
+    backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 24px; box-shadow: var(--shadow);
+    padding: 24px; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+  }
+  .card-front .term { font-size: 32px; font-weight: 700; letter-spacing: -.5px; }
+  .card-front .hint { color: var(--muted); font-size: 13px; margin-top: 16px; }
+  .card-back { transform: rotateY(180deg); overflow-y: auto; align-items: flex-start; text-align: left; }
+  .card-back .row { width: 100%; margin-bottom: 10px; }
+  .card-back .row .lbl { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+  .card-back .row .val { font-size: 15px; line-height: 1.45; }
+  .card .stamp { position: absolute; top: 24px; padding: 8px 14px; border-radius: 10px;
+    font-weight: 800; font-size: 22px; letter-spacing: 1px; opacity: 0; transform: rotate(-12deg);
+    border: 3px solid currentColor; pointer-events: none; z-index: 3; }
+  .card .stamp.know { right: 24px; color: var(--good); }
+  .card .stamp.dunno { left: 24px; color: var(--bad); transform: rotate(12deg); }
+
+  .deck-actions { display:flex; gap:12px; justify-content:center; }
+  .deck-actions .iconbtn { width: 60px; height: 60px; border-radius: 50%; border:1px solid var(--border);
+    background: var(--surface); display:flex; align-items:center; justify-content:center;
+    font-size: 26px; cursor:pointer; box-shadow: var(--shadow); }
+  .iconbtn.bad { color: var(--bad); }
+  .iconbtn.good { color: var(--good); }
+  .deck-counter { text-align:center; color:var(--muted); margin: 8px 0 14px; font-size: 13px; }
+
+  /* ========= КОЛЛЕКЦИЯ ========= */
+  .filters { display:flex; gap:8px; overflow-x:auto; margin: 8px 0 12px; padding-bottom: 4px; }
+  .chip { background: var(--surface-2); border: 1px solid var(--border); color: var(--muted);
+    padding: 8px 14px; border-radius: 999px; font-size: 13px; cursor:pointer; white-space:nowrap; font-weight:600; }
+  .chip.active { background: var(--primary); color:#fff; border-color: transparent; }
+  .list { display:flex; flex-direction:column; gap:10px; }
+  .item { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px 16px; cursor:pointer; }
+  .item:active { background: var(--surface-2); }
+  .item .row1 { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+  .item .term { font-weight: 700; font-size: 16px; }
+  .item .def { color: var(--muted); font-size: 13px; margin-top: 4px;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .item .meta { display:flex; gap:8px; align-items:center; margin-top: 6px; font-size:12px; color:var(--muted); }
+  .dot { width:8px; height:8px; border-radius:50%; }
+  .dot.learning { background: var(--warn); }
+  .dot.learned { background: var(--good); }
+  .empty { text-align:center; color:var(--muted); padding: 60px 20px; }
+  .empty .e-emoji { font-size: 56px; margin-bottom: 14px; }
+
+  /* ========= ПРОФИЛЬ ========= */
+  .stats { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-bottom: 16px; }
+  .stat { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px; text-align:center; }
+  .stat .n { font-size: 24px; font-weight: 800; }
+  .stat .l { font-size: 11px; color:var(--muted); margin-top: 4px; }
+  .card-block { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:16px; margin-bottom: 14px; }
+  .card-block h3 { margin: 0 0 10px; font-size: 15px; }
+  .progress { height: 10px; background: var(--surface-2); border-radius: 999px; overflow:hidden; margin-top: 8px; }
+  .progress > div { height:100%; background: linear-gradient(90deg, var(--primary), var(--primary-2)); transition: width .3s; }
+  .theme-grid { display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; }
+  .theme-opt { padding: 14px; border-radius: 14px; border:2px solid var(--border); cursor:pointer; text-align:center; font-weight:600; font-size:13px; }
+  .theme-opt.active { border-color: var(--primary); }
+  .theme-opt .swatch { height: 28px; border-radius: 8px; margin-bottom: 8px; }
+
+  /* ========= МОДАЛКА ========= */
+  .modal-bg { position:fixed; inset:0; background: rgba(0,0,0,.6); display:none; align-items:flex-end; justify-content:center; z-index: 100; }
+  .modal-bg.active { display:flex; animation: fadein .2s; }
+  .modal { background: var(--surface); width:100%; max-width: 520px; border-radius: 24px 24px 0 0;
+    padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); animation: slideup .25s cubic-bezier(.34,1.56,.64,1); max-height: 90dvh; overflow-y:auto; }
+  .modal h3 { margin: 0 0 14px; }
+  @keyframes fadein { from {opacity:0} to {opacity:1} }
+  @keyframes slideup { from {transform: translateY(100%)} to {transform: translateY(0)} }
+
+  /* ========= TOAST ========= */
+  .toast { position: fixed; bottom: 110px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--text); color: var(--bg); padding: 12px 20px; border-radius: 999px;
+    font-size: 14px; font-weight: 600; opacity: 0; transition: all .25s; z-index: 200; pointer-events:none; box-shadow: var(--shadow); }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ========= КОНФЕТТИ ========= */
+  #confetti { position: fixed; inset:0; pointer-events:none; z-index: 90; }
+
+  .hidden { display:none !important; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ========== ЛЕНДОС ========== -->
+  <section id="landing" class="screen active">
+    <div class="brand">
+      <h1>Glossa</h1>
+      <p>Учи слова и термины. Без усилий.</p>
+    </div>
+    <button class="big-action ba-start" id="btn-start">
+      <span class="ico">🚀</span>
+      <span>Начать работу
+        <span class="sub" id="start-sub">Открыть мою коллекцию</span>
+      </span>
+    </button>
+    <button class="big-action ba-end" id="btn-end">
+      <span class="ico">📦</span>
+      <span>Закончить работу
+        <span class="sub">Сохранить коллекцию файлом</span>
+      </span>
+    </button>
+  </section>
+
+  <!-- ========== ОНБОРДИНГ ========== -->
+  <section id="onboarding" class="screen">
+    <div class="ob-slide" id="ob-slide">
+      <div class="ob-emoji">📚</div>
+      <h2 class="ob-title">Собирай свой словарь</h2>
+      <p class="ob-text">Иностранные слова, сложные термины, понятия из книг — всё в одном месте.</p>
+    </div>
+    <div>
+      <div class="ob-dots">
+        <span class="ob-dot active"></span><span class="ob-dot"></span><span class="ob-dot"></span>
+      </div>
+      <button class="btn btn-primary btn-block btn-lg" id="ob-next">Дальше</button>
+    </div>
+  </section>
+
+  <!-- ========== ОСНОВНОЕ ПРИЛОЖЕНИЕ ========== -->
+  <section id="main" class="screen">
+
+    <!-- TAB: ДОБАВИТЬ -->
+    <div class="tab-content active" data-tab="add">
+      <div class="topbar"><h2>Новый термин</h2></div>
+      <div style="padding: 0 0 8px;">
+        <label for="f-term">Термин *</label>
+        <input id="f-term" placeholder="например, serendipity" />
+        <label for="f-def">Определение</label>
+        <textarea id="f-def" placeholder="Что это означает"></textarea>
+        <label for="f-mydef">Моё определение</label>
+        <textarea id="f-mydef" placeholder="Как ты сам(а) объяснишь"></textarea>
+        <label for="f-ctx">Контекст</label>
+        <textarea id="f-ctx" placeholder="Пример употребления"></textarea>
+        <label for="f-src">Источник</label>
+        <input id="f-src" placeholder="Книга, фильм, статья…" />
+        <div style="height: 16px"></div>
+        <button class="btn btn-primary btn-block btn-lg" id="btn-save">Сохранить</button>
+      </div>
+    </div>
+
+    <!-- TAB: УЧИТЬ -->
+    <div class="tab-content" data-tab="learn">
+      <div class="topbar">
+        <h2>Учить</h2>
+        <span class="badge" id="learn-counter">0 из 0</span>
+      </div>
+      <div class="deck" id="deck"></div>
+      <div class="deck-actions" id="deck-actions">
+        <button class="iconbtn bad" id="btn-dunno" title="Не знаю">✕</button>
+        <button class="iconbtn" id="btn-flip" title="Перевернуть">↻</button>
+        <button class="iconbtn good" id="btn-know" title="Знаю">✓</button>
+      </div>
+      <div class="empty hidden" id="learn-empty">
+        <div class="e-emoji">🌱</div>
+        <p>Здесь пока пусто.</p>
+        <button class="btn btn-primary" data-goto="add">Добавить термины</button>
+      </div>
+      <div class="empty hidden" id="learn-done">
+        <div class="e-emoji">🎉</div>
+        <p>Всё выучено!</p>
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <button class="btn btn-primary" data-goto="add">Добавить новый термин</button>
+          <button class="btn btn-ghost" id="btn-restart-learn">Учить снова</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: КОЛЛЕКЦИЯ -->
+    <div class="tab-content" data-tab="collection">
+      <div class="topbar"><h2>Коллекция</h2><span class="badge" id="coll-count">0</span></div>
+      <input id="search" placeholder="🔍 Поиск" />
+      <div class="filters" id="filters">
+        <button class="chip active" data-filter="all">Все</button>
+        <button class="chip" data-filter="learning">Учу</button>
+        <button class="chip" data-filter="learned">Выучено</button>
+      </div>
+      <div class="filters" id="src-filters"></div>
+      <div class="list" id="coll-list"></div>
+      <div class="empty hidden" id="coll-empty">
+        <div class="e-emoji">📭</div>
+        <p>Пока ничего нет</p>
+      </div>
+    </div>
+
+    <!-- TAB: ПРОФИЛЬ -->
+    <div class="tab-content" data-tab="profile">
+      <div class="topbar"><h2>Профиль</h2></div>
+      <div class="stats">
+        <div class="stat"><div class="n" id="s-total">0</div><div class="l">всего</div></div>
+        <div class="stat"><div class="n" id="s-learned">0</div><div class="l">выучено</div></div>
+        <div class="stat"><div class="n" id="s-learning">0</div><div class="l">в работе</div></div>
+      </div>
+
+      <div class="card-block">
+        <h3>Серия дней <span id="streak-fire"></span></h3>
+        <div style="font-size: 28px; font-weight: 800;" id="streak-n">0</div>
+        <div style="color:var(--muted); font-size: 13px; margin-top: 4px;">дней подряд</div>
+      </div>
+
+      <div class="card-block">
+        <h3>Цель на день</h3>
+        <div style="display:flex; align-items:center; gap:10px;">
+          <input type="number" min="1" max="200" id="goal" style="flex:1" />
+          <span style="color:var(--muted); font-size: 13px;">терминов</span>
+        </div>
+        <div class="progress"><div id="goal-bar" style="width:0%"></div></div>
+        <div style="color:var(--muted); font-size: 12px; margin-top: 6px;" id="goal-info">Сегодня: 0</div>
+      </div>
+
+      <div class="card-block">
+        <h3>Тема оформления</h3>
+        <div class="theme-grid" id="themes">
+          <div class="theme-opt" data-theme="dark"><div class="swatch" style="background:linear-gradient(135deg,#0e0f13,#7c5cff)"></div>Тёмная</div>
+          <div class="theme-opt" data-theme="light"><div class="swatch" style="background:linear-gradient(135deg,#f6f7fb,#6750e4)"></div>Светлая</div>
+          <div class="theme-opt" data-theme="forest"><div class="swatch" style="background:linear-gradient(135deg,#0e1612,#4ade80)"></div>Лесная</div>
+          <div class="theme-opt" data-theme="neon"><div class="swatch" style="background:linear-gradient(135deg,#07060f,#00f0ff,#ff2bd6)"></div>Неон</div>
+        </div>
+      </div>
+
+      <div class="card-block">
+        <h3>Telegram</h3>
+        <button class="btn btn-block" id="btn-remind">🔔 Напоминания в Telegram</button>
+      </div>
+
+      <div class="card-block">
+        <h3>Коллекция</h3>
+        <button class="btn btn-block" id="btn-share" style="margin-bottom:8px;">💾 Сохранить слова (.md)</button>
+        <button class="btn btn-block" id="btn-import">📥 Подгрузить слова</button>
+        <input type="file" id="file-import" accept=".md,text/markdown,text/plain" hidden />
+      </div>
+
+      <div class="card-block">
+        <h3>Сохранить на экран</h3>
+        <p style="color:var(--muted); font-size: 13px; margin: 0;">
+          В Safari: «Поделиться» → «На экран Домой».<br />
+          В Chrome: меню → «Установить приложение».
+        </p>
+      </div>
+
+      <div class="card-block">
+        <h3>Опасная зона</h3>
+        <button class="btn btn-danger btn-block" id="btn-clear">🗑 Очистить всё</button>
+      </div>
+
+      <div style="text-align:center; color:var(--muted); font-size:12px; padding: 8px 0 4px;">Glossa · v1</div>
+    </div>
+
+  </section>
+
+  <!-- TAB BAR -->
+  <nav class="tabbar" id="tabbar">
+    <button class="active" data-tab="add"><span class="ti">＋</span><span>Добавить</span></button>
+    <button data-tab="learn"><span class="ti">🎯</span><span>Учить</span></button>
+    <button data-tab="collection"><span class="ti">📚</span><span>Коллекция</span></button>
+    <button data-tab="profile"><span class="ti">👤</span><span>Профиль</span></button>
+    <button id="btn-exit-tab"><span class="ti">🚪</span><span>Выйти</span></button>
+  </nav>
+
+</div>
+
+<!-- МОДАЛКА РЕДАКТИРОВАНИЯ -->
+<div class="modal-bg" id="modal-bg">
+  <div class="modal" id="modal-edit">
+    <h3>Редактировать</h3>
+    <label>Термин</label><input id="e-term" />
+    <label>Определение</label><textarea id="e-def"></textarea>
+    <label>Моё определение</label><textarea id="e-mydef"></textarea>
+    <label>Контекст</label><textarea id="e-ctx"></textarea>
+    <label>Источник</label><input id="e-src" />
+    <label>Статус</label>
+    <select id="e-status">
+      <option value="learning">Учу</option>
+      <option value="learned">Выучено</option>
+    </select>
+    <div style="display:flex; gap:10px; margin-top:18px;">
+      <button class="btn btn-ghost" id="e-cancel" style="flex:1">Отмена</button>
+      <button class="btn btn-danger" id="e-delete">Удалить</button>
+      <button class="btn btn-primary" id="e-save" style="flex:1">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="confetti" class="hidden"></canvas>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   GLOSSA — единый JS
+===================================================================== */
+
+/* ---------- Telegram WebApp ---------- */
+const TG = window.Telegram && window.Telegram.WebApp;
+let TG_USER_ID = null;
+if (TG) {
+  try { TG.ready(); TG.expand(); TG_USER_ID = TG.initDataUnsafe?.user?.id ?? null; } catch(e){}
+}
+
+/* ---------- Тактильный отклик ---------- */
+function vibrate(p){ try { navigator.vibrate && navigator.vibrate(p); } catch(e){} 
+  try { TG?.HapticFeedback?.impactOccurred?.('light'); } catch(e){} }
+
+/* ---------- Web Audio синтез ---------- */
+let _ac = null;
+function ac(){ if(!_ac){ try{ _ac = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return _ac; }
+function beep(freq=440, dur=0.08, type='sine', vol=0.06){
+  const c = ac(); if(!c) return;
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = freq;
+  g.gain.value = vol;
+  o.connect(g).connect(c.destination);
+  o.start();
+  g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
+  o.stop(c.currentTime + dur);
+}
+const sfx = {
+  know:  () => { beep(660,.08,'triangle'); setTimeout(()=>beep(990,.10,'triangle'),60); },
+  dunno: () => { beep(220,.10,'sawtooth',.05); },
+  flip:  () => { beep(520,.05,'sine',.04); },
+  save:  () => { beep(800,.06,'sine'); setTimeout(()=>beep(1100,.08,'sine'),50); },
+  done:  () => { [523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.12,'triangle',.07), i*100)); },
+};
+
+/* ---------- Toast ---------- */
+const toastEl = document.getElementById('toast');
+let toastTimer;
+function toast(msg){ toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>toastEl.classList.remove('show'), 1800); }
+
+/* ---------- IndexedDB ---------- */
+const DB_NAME = 'glossa', DB_VER = 1, STORE = 'terms', META = 'meta';
+let _db;
+function db(){
+  if (_db) return Promise.resolve(_db);
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, DB_VER);
+    r.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE)) {
+        const s = d.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+        s.createIndex('term', 'term'); s.createIndex('status', 'status'); s.createIndex('source','source');
+      }
+      if (!d.objectStoreNames.contains(META)) d.createObjectStore(META, { keyPath: 'k' });
+    };
+    r.onsuccess = () => { _db = r.result; res(_db); };
+    r.onerror = () => rej(r.error);
+  });
+}
+function tx(store, mode='readonly'){ return db().then(d => d.transaction(store, mode).objectStore(store)); }
+const TermsDB = {
+  async add(t){ const s = await tx(STORE,'readwrite'); return new Promise((res,rej)=>{ const r=s.add(t); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); },
+  async put(t){ const s = await tx(STORE,'readwrite'); return new Promise((res,rej)=>{ const r=s.put(t); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); },
+  async del(id){ const s = await tx(STORE,'readwrite'); return new Promise((res,rej)=>{ const r=s.delete(id); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); },
+  async all(){ const s = await tx(STORE); return new Promise((res,rej)=>{ const r=s.getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=()=>rej(r.error); }); },
+  async clear(){ const s = await tx(STORE,'readwrite'); return new Promise((res,rej)=>{ const r=s.clear(); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); },
+};
+const MetaDB = {
+  async get(k, def=null){ const s = await tx(META); return new Promise((res)=>{ const r=s.get(k); r.onsuccess=()=>res(r.result? r.result.v : def); r.onerror=()=>res(def); }); },
+  async set(k, v){ const s = await tx(META,'readwrite'); return new Promise((res,rej)=>{ const r=s.put({k,v}); r.onsuccess=()=>res(); r.onerror=()=>rej(r.error); }); },
+};
+
+/* ---------- Состояние ---------- */
+const State = {
+  terms: [], queue: [], curIdx: 0, filter: 'all', srcFilter: '*', search: '',
+  theme: 'dark', goal: 10, lastDay: null, streak: 0, todayDone: 0,
+};
+
+/* ---------- Навигация ---------- */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('active', s.id === id));
+}
+function showTab(name){
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  if (name === 'learn') initLearn();
+  if (name === 'collection') renderCollection();
+  if (name === 'profile') renderProfile();
+}
+document.getElementById('tabbar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; vibrate(8);
+  if (b.id === 'btn-exit-tab') { exitWithExport(); return; }
+  if (b.dataset.tab) showTab(b.dataset.tab);
+});
+async function exitWithExport(){
+  await loadAll();
+  await exportMd(true);
+}
+document.querySelectorAll('[data-goto]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.goto)));
+
+/* ---------- Лендос ---------- */
+document.getElementById('btn-start').addEventListener('click', async () => {
+  vibrate(10);
+  await loadAll();
+  if (State.terms.length === 0 && !(await MetaDB.get('onboarded'))) startOnboarding();
+  else { showScreen('main'); showTab('add'); }
+});
+document.getElementById('btn-end').addEventListener('click', async () => {
+  vibrate(10); await loadAll(); await exportMd(true);
+});
+
+/* ---------- Онбординг ---------- */
+const OB = [
+  {emoji:'📚', t:'Собирай свой словарь', x:'Иностранные слова, сложные термины, понятия из книг — всё в одном месте.'},
+  {emoji:'🎯', t:'Учи свайпами', x:'Свайп вправо — знаю, влево — пока нет. Простая механика, как карточки.'},
+  {emoji:'📦', t:'Всё твоё', x:'Данные хранятся на устройстве. Экспорт — обычный Markdown, совместим с Obsidian.'},
+];
+let obI = 0;
+function startOnboarding(){ obI = 0; renderOb(); showScreen('onboarding'); }
+function renderOb(){
+  const s = OB[obI];
+  const slide = document.getElementById('ob-slide');
+  slide.innerHTML = `<div class="ob-emoji">${s.emoji}</div><h2 class="ob-title">${s.t}</h2><p class="ob-text">${s.x}</p>`;
+  document.querySelectorAll('.ob-dot').forEach((d,i)=>d.classList.toggle('active', i===obI));
+  document.getElementById('ob-next').textContent = obI === OB.length-1 ? 'Начать' : 'Дальше';
+}
+document.getElementById('ob-next').addEventListener('click', async () => {
+  vibrate(8);
+  if (obI < OB.length-1) { obI++; renderOb(); }
+  else { await MetaDB.set('onboarded', true); showScreen('main'); showTab('add'); }
+});
+
+/* ---------- Загрузка ---------- */
+async function loadAll(){
+  State.terms = await TermsDB.all();
+  State.theme = await MetaDB.get('theme','dark');
+  State.goal = await MetaDB.get('goal', 10);
+  State.lastDay = await MetaDB.get('lastDay', null);
+  State.streak = await MetaDB.get('streak', 0);
+  const todayKey = new Date().toISOString().slice(0,10);
+  State.todayDone = (await MetaDB.get('todayDone_'+todayKey, 0)) || 0;
+  applyTheme(State.theme);
+  document.getElementById('start-sub').textContent = State.terms.length
+    ? `Открыть мою коллекцию (${State.terms.length})` : 'Создать пустую коллекцию';
+}
+
+/* ---------- Тема ---------- */
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  document.querySelectorAll('.theme-opt').forEach(el => el.classList.toggle('active', el.dataset.theme === t));
+}
+document.getElementById('themes').addEventListener('click', async (e) => {
+  const o = e.target.closest('.theme-opt'); if (!o) return;
+  State.theme = o.dataset.theme; await MetaDB.set('theme', State.theme); applyTheme(State.theme); vibrate(8);
+});
+
+/* ---------- Добавить ---------- */
+document.getElementById('btn-save').addEventListener('click', async () => {
+  const term = document.getElementById('f-term').value.trim();
+  if (!term) { toast('Введи термин'); vibrate(20); return; }
+  const obj = {
+    term,
+    definition: document.getElementById('f-def').value.trim(),
+    myDefinition: document.getElementById('f-mydef').value.trim(),
+    context: document.getElementById('f-ctx').value.trim(),
+    source: document.getElementById('f-src').value.trim(),
+    status: 'learning',
+    createdAt: new Date().toISOString().slice(0,10),
+  };
+  await TermsDB.add(obj);
+  ['f-term','f-def','f-mydef','f-ctx','f-src'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('f-term').focus();
+  sfx.save(); vibrate(15); toast('Сохранено ✓');
+  State.terms = await TermsDB.all();
+});
+
+/* ---------- Коллекция ---------- */
+document.getElementById('search').addEventListener('input', e => { State.search = e.target.value.toLowerCase(); renderCollection(); });
+document.getElementById('filters').addEventListener('click', e => {
+  const c = e.target.closest('.chip'); if (!c) return;
+  document.querySelectorAll('#filters .chip').forEach(x=>x.classList.remove('active'));
+  c.classList.add('active'); State.filter = c.dataset.filter; renderCollection(); vibrate(6);
+});
+function renderCollection(){
+  const list = document.getElementById('coll-list');
+  const empty = document.getElementById('coll-empty');
+  document.getElementById('coll-count').textContent = State.terms.length;
+
+  // источники
+  const sources = Array.from(new Set(State.terms.map(t=>t.source).filter(Boolean)));
+  const sf = document.getElementById('src-filters');
+  if (sources.length) {
+    sf.innerHTML = `<button class="chip ${State.srcFilter==='*'?'active':''}" data-src="*">Все источники</button>` +
+      sources.map(s => `<button class="chip ${State.srcFilter===s?'active':''}" data-src="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('');
+    sf.style.display = '';
+  } else { sf.innerHTML=''; sf.style.display='none'; }
+
+  let items = State.terms.filter(t => {
+    if (State.filter !== 'all' && t.status !== State.filter) return false;
+    if (State.srcFilter !== '*' && t.source !== State.srcFilter) return false;
+    if (State.search) {
+      const q = State.search;
+      return (t.term||'').toLowerCase().includes(q) ||
+             (t.definition||'').toLowerCase().includes(q) ||
+             (t.myDefinition||'').toLowerCase().includes(q);
+    }
+    return true;
+  });
+  items.sort((a,b)=> (b.id||0) - (a.id||0));
+
+  if (items.length === 0) { list.innerHTML=''; empty.classList.remove('hidden'); return; }
+  empty.classList.add('hidden');
+
+  list.innerHTML = items.map(t => `
+    <div class="item" data-id="${t.id}">
+      <div class="row1">
+        <div class="term">${escapeHtml(t.term)}</div>
+        <div class="dot ${t.status==='learned'?'learned':'learning'}"></div>
+      </div>
+      ${t.definition ? `<div class="def">${escapeHtml(t.definition)}</div>`:''}
+      ${t.source ? `<div class="meta">📚 ${escapeHtml(t.source)}</div>`:''}
+    </div>
+  `).join('');
+}
+document.getElementById('coll-list').addEventListener('click', e => {
+  const it = e.target.closest('.item'); if (!it) return;
+  openEdit(Number(it.dataset.id));
+});
+document.getElementById('src-filters').addEventListener('click', e => {
+  const c = e.target.closest('.chip'); if (!c) return;
+  State.srcFilter = c.dataset.src; renderCollection(); vibrate(6);
+});
+
+/* ---------- Модалка редактирования ---------- */
+let editingId = null;
+function openEdit(id){
+  const t = State.terms.find(x=>x.id===id); if (!t) return;
+  editingId = id;
+  document.getElementById('e-term').value = t.term||'';
+  document.getElementById('e-def').value = t.definition||'';
+  document.getElementById('e-mydef').value = t.myDefinition||'';
+  document.getElementById('e-ctx').value = t.context||'';
+  document.getElementById('e-src').value = t.source||'';
+  document.getElementById('e-status').value = t.status||'learning';
+  document.getElementById('modal-bg').classList.add('active');
+}
+function closeEdit(){ document.getElementById('modal-bg').classList.remove('active'); editingId=null; }
+document.getElementById('e-cancel').addEventListener('click', closeEdit);
+document.getElementById('modal-bg').addEventListener('click', e => { if (e.target.id==='modal-bg') closeEdit(); });
+document.getElementById('e-save').addEventListener('click', async () => {
+  const t = State.terms.find(x=>x.id===editingId); if (!t) return;
+  Object.assign(t, {
+    term: document.getElementById('e-term').value.trim() || t.term,
+    definition: document.getElementById('e-def').value.trim(),
+    myDefinition: document.getElementById('e-mydef').value.trim(),
+    context: document.getElementById('e-ctx').value.trim(),
+    source: document.getElementById('e-src').value.trim(),
+    status: document.getElementById('e-status').value,
+  });
+  await TermsDB.put(t);
+  State.terms = await TermsDB.all();
+  closeEdit(); renderCollection(); toast('Обновлено'); vibrate(10);
+});
+document.getElementById('e-delete').addEventListener('click', async () => {
+  if (!confirm('Удалить этот термин?')) return;
+  await TermsDB.del(editingId);
+  State.terms = await TermsDB.all();
+  closeEdit(); renderCollection(); toast('Удалено'); vibrate(20);
+});
+
+/* ---------- УЧИТЬ: карточки и свайпы ---------- */
+let curCard = null;
+function initLearn(){
+  document.getElementById('learn-done').classList.add('hidden');
+  State.queue = State.terms.filter(t => t.status !== 'learned').map(t => t.id);
+  // перемешаем
+  for (let i=State.queue.length-1; i>0; i--) { const j = Math.floor(Math.random()*(i+1)); [State.queue[i],State.queue[j]]=[State.queue[j],State.queue[i]]; }
+  State.curIdx = 0;
+  renderDeck();
+}
+function renderDeck(){
+  const deck = document.getElementById('deck');
+  const empty = document.getElementById('learn-empty');
+  const done = document.getElementById('learn-done');
+  const actions = document.getElementById('deck-actions');
+  const counter = document.getElementById('learn-counter');
+  deck.innerHTML = '';
+
+  const total = State.queue.length;
+  if (State.terms.filter(t=>t.status!=='learned').length === 0 && State.terms.length === 0) {
+    empty.classList.remove('hidden'); done.classList.add('hidden'); actions.style.display='none';
+    counter.textContent = '0 из 0'; deck.style.display='none'; return;
+  }
+  empty.classList.add('hidden'); deck.style.display=''; actions.style.display='';
+
+  if (State.curIdx >= total) {
+    done.classList.remove('hidden'); actions.style.display='none';
+    counter.textContent = `0 из ${total}`;
+    sfx.done(); vibrate([20,40,20,40,40]); fireConfetti();
+    return;
+  }
+  done.classList.add('hidden');
+  counter.textContent = `${total - State.curIdx} из ${total}`;
+
+  // рендерим до 2 карточек
+  const next = State.queue.slice(State.curIdx, State.curIdx + 2).reverse();
+  next.forEach((id, idx) => {
+    const t = State.terms.find(x=>x.id===id); if (!t) return;
+    const isTop = idx === next.length - 1;
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.style.zIndex = isTop ? 2 : 1;
+    el.style.transform = isTop ? 'translateY(0) scale(1)' : 'translateY(8px) scale(.96)';
+    el.style.opacity = isTop ? '1' : '.6';
+    el.innerHTML = `
+      <div class="stamp know">ЗНАЮ</div>
+      <div class="stamp dunno">МИМО</div>
+      <div class="card-inner">
+        <div class="card-face card-front">
+          <div class="term">${escapeHtml(t.term)}</div>
+          <div class="hint">тап — определение · свайп — оценить</div>
+        </div>
+        <div class="card-face card-back">
+          ${t.definition?`<div class="row"><div class="lbl">📖 Определение</div><div class="val">${escapeHtml(t.definition)}</div></div>`:''}
+          ${t.myDefinition?`<div class="row"><div class="lbl">✍️ Моё определение</div><div class="val">${escapeHtml(t.myDefinition)}</div></div>`:''}
+          ${t.context?`<div class="row"><div class="lbl">💬 Контекст</div><div class="val">${escapeHtml(t.context)}</div></div>`:''}
+          ${t.source?`<div class="row"><div class="lbl">📚 Источник</div><div class="val">${escapeHtml(t.source)}</div></div>`:''}
+        </div>
+      </div>
+    `;
+    deck.appendChild(el);
+    if (isTop) bindSwipe(el, t);
+  });
+}
+function bindSwipe(el, term){
+  let startX=0, startY=0, dx=0, dy=0, dragging=false, moved=false, t0=0;
+  const onDown = (ev) => {
+    if (ev.target.closest('.stamp')) return;
+    dragging = true; moved = false; t0 = Date.now();
+    const p = ev.touches?ev.touches[0]:ev;
+    startX = p.clientX; startY = p.clientY; dx=0; dy=0;
+    el.style.transition = 'none';
+    el.setPointerCapture && ev.pointerId && el.setPointerCapture(ev.pointerId);
+  };
+  const onMove = (ev) => {
+    if (!dragging) return;
+    const p = ev.touches?ev.touches[0]:ev;
+    dx = p.clientX - startX; dy = p.clientY - startY;
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true;
+    const rot = dx / 18;
+    el.style.transform = `translate(${dx}px, ${dy*.3}px) rotate(${rot}deg)`;
+    el.querySelector('.stamp.know').style.opacity  = Math.max(0, Math.min(1, dx/120));
+    el.querySelector('.stamp.dunno').style.opacity = Math.max(0, Math.min(1, -dx/120));
+    ev.preventDefault && ev.preventDefault();
+  };
+  const onUp = () => {
+    if (!dragging) return; dragging = false;
+    el.style.transition = '';
+    const TH = 110;
+    if (dx > TH) flyOut(el, 1, term);
+    else if (dx < -TH) flyOut(el, -1, term);
+    else {
+      el.style.transform = '';
+      el.querySelectorAll('.stamp').forEach(s => s.style.opacity = 0);
+      if (!moved && Date.now()-t0 < 300) flip(el);
+    }
+  };
+  el.addEventListener('pointerdown', onDown);
+  el.addEventListener('pointermove', onMove);
+  el.addEventListener('pointerup', onUp);
+  el.addEventListener('pointercancel', onUp);
+}
+function flip(el){ el.classList.toggle('flipped'); sfx.flip(); vibrate(8); }
+function flyOut(el, dir, term){
+  el.style.transform = `translate(${dir*600}px, 80px) rotate(${dir*30}deg)`;
+  el.style.opacity = '0';
+  if (dir > 0) { sfx.know(); vibrate([10,30,15]); markKnown(term); }
+  else         { sfx.dunno(); vibrate(20); markUnknown(term); }
+  setTimeout(()=>{ State.curIdx++; renderDeck(); }, 320);
+}
+async function markKnown(term){
+  term.status = 'learned'; await TermsDB.put(term);
+  State.todayDone++;
+  const todayKey = new Date().toISOString().slice(0,10);
+  await MetaDB.set('todayDone_'+todayKey, State.todayDone);
+  await updateStreak();
+}
+async function markUnknown(term){
+  // в конец очереди
+  State.queue.push(term.id);
+}
+async function updateStreak(){
+  const today = new Date().toISOString().slice(0,10);
+  if (State.lastDay === today) return;
+  if (State.lastDay) {
+    const d1 = new Date(State.lastDay), d2 = new Date(today);
+    const diff = Math.round((d2-d1)/(1000*60*60*24));
+    State.streak = diff === 1 ? State.streak+1 : 1;
+  } else State.streak = 1;
+  State.lastDay = today;
+  await MetaDB.set('streak', State.streak);
+  await MetaDB.set('lastDay', State.lastDay);
+}
+
+document.getElementById('btn-flip').addEventListener('click', () => {
+  const top = document.querySelector('#deck .card:last-child'); if (top) flip(top);
+});
+document.getElementById('btn-know').addEventListener('click', () => {
+  const top = document.querySelector('#deck .card:last-child');
+  const id = State.queue[State.curIdx]; const t = State.terms.find(x=>x.id===id);
+  if (top && t) flyOut(top, 1, t);
+});
+document.getElementById('btn-dunno').addEventListener('click', () => {
+  const top = document.querySelector('#deck .card:last-child');
+  const id = State.queue[State.curIdx]; const t = State.terms.find(x=>x.id===id);
+  if (top && t) flyOut(top, -1, t);
+});
+document.getElementById('btn-restart-learn').addEventListener('click', () => initLearn());
+
+/* ---------- Конфетти ---------- */
+function fireConfetti(){
+  const cv = document.getElementById('confetti');
+  cv.classList.remove('hidden');
+  const ctx = cv.getContext('2d');
+  cv.width = innerWidth; cv.height = innerHeight;
+  const colors = ['#7c5cff','#a48bff','#34d399','#fbbf24','#f87171','#00f0ff','#ff2bd6'];
+  const N = 140;
+  const parts = Array.from({length:N},()=>({
+    x: innerWidth/2 + (Math.random()-.5)*60,
+    y: innerHeight/3,
+    vx: (Math.random()-.5)*10,
+    vy: (Math.random()*-12)-4,
+    g: .35 + Math.random()*.2,
+    s: 5 + Math.random()*6,
+    c: colors[(Math.random()*colors.length)|0],
+    r: Math.random()*Math.PI,
+    vr: (Math.random()-.5)*.3,
+  }));
+  let f = 0;
+  function tick(){
+    f++;
+    ctx.clearRect(0,0,cv.width,cv.height);
+    parts.forEach(p => {
+      p.vy += p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r); ctx.fillStyle = p.c;
+      ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.5); ctx.restore();
+    });
+    if (f < 140) requestAnimationFrame(tick);
+    else cv.classList.add('hidden');
+  }
+  tick();
+}
+
+/* ---------- Профиль ---------- */
+function renderProfile(){
+  const total = State.terms.length;
+  const learned = State.terms.filter(t=>t.status==='learned').length;
+  document.getElementById('s-total').textContent = total;
+  document.getElementById('s-learned').textContent = learned;
+  document.getElementById('s-learning').textContent = total - learned;
+  document.getElementById('streak-n').textContent = State.streak;
+  document.getElementById('streak-fire').textContent = State.streak >= 7 ? '🔥' : '';
+  document.getElementById('goal').value = State.goal;
+  const pct = Math.min(100, Math.round(State.todayDone / Math.max(1,State.goal) * 100));
+  document.getElementById('goal-bar').style.width = pct + '%';
+  document.getElementById('goal-info').textContent = `Сегодня: ${State.todayDone} из ${State.goal}`;
+}
+document.getElementById('goal').addEventListener('change', async e => {
+  State.goal = Math.max(1, Math.min(200, parseInt(e.target.value)||10));
+  await MetaDB.set('goal', State.goal); renderProfile();
+});
+document.getElementById('btn-remind').addEventListener('click', () => {
+  const url = 'https://t.me/your_glossa_bot';
+  if (TG?.openTelegramLink) TG.openTelegramLink(url);
+  else window.open(url, '_blank');
+});
+document.getElementById('btn-clear').addEventListener('click', async () => {
+  if (!confirm('Удалить все термины? Это действие нельзя отменить.')) return;
+  if (!confirm('Точно? Все данные будут потеряны.')) return;
+  await TermsDB.clear();
+  State.terms = []; renderCollection(); renderProfile(); toast('Очищено'); vibrate(40);
+});
+
+/* ---------- Markdown экспорт ---------- */
+function toMarkdown(terms){
+  const total = terms.length;
+  const learned = terms.filter(t=>t.status==='learned').length;
+  const learning = total - learned;
+  let out = `# Glossa — моя коллекция терминов\n\n> Всего: ${total} | Выучено: ${learned} | В изучении: ${learning}\n\n`;
+  for (const t of terms) {
+    out += `## ${t.term}\n\n`;
+    if (t.definition)   out += `- 📖 Определение: ${t.definition.replace(/\n/g,' ')}\n`;
+    if (t.myDefinition) out += `- ✍️ Моё определение: ${t.myDefinition.replace(/\n/g,' ')}\n`;
+    if (t.context)      out += `- 💬 Контекст: ${t.context.replace(/\n/g,' ')}\n`;
+    if (t.source)       out += `- 📚 Источник: ${t.source}\n`;
+    out += `- ${t.status==='learned'?'🟢':'🟡'} Статус: ${t.status==='learned'?'выучено':'учу'}\n`;
+    if (t.createdAt)    out += `- 📅 Добавлено: ${t.createdAt}\n`;
+    out += `\n`;
+  }
+  return out;
+}
+async function exportMd(returnToLanding){
+  const md = toMarkdown(State.terms);
+  const file = new File([md], 'glossa.md', { type: 'text/markdown' });
+  let shared = false;
+  try {
+    if (navigator.canShare && navigator.canShare({ files:[file] })) {
+      await navigator.share({ files:[file], title:'Glossa', text:'Моя коллекция Glossa' });
+      shared = true;
+    }
+  } catch(e){}
+  if (!shared) {
+    const url = URL.createObjectURL(new Blob([md], {type:'text/markdown'}));
+    const a = document.createElement('a'); a.href = url; a.download = 'glossa.md';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1500);
+  }
+  toast('Файл готов');
+  if (returnToLanding) showScreen('landing');
+}
+document.getElementById('btn-share').addEventListener('click', () => exportMd(false));
+
+/* ---------- Markdown импорт ---------- */
+function parseMarkdown(text){
+  const lines = text.split(/\r?\n/);
+  const out = [];
+  let cur = null;
+  for (const ln of lines) {
+    const h2 = ln.match(/^##\s+(.+)$/);
+    if (h2) { if (cur) out.push(cur); cur = { term: h2[1].trim(), status: 'learning', createdAt: new Date().toISOString().slice(0,10) }; continue; }
+    if (!cur) continue;
+    const m = ln.match(/^-\s*(?:[^\s]+\s+)?([А-Яа-яA-Za-z\u0400-\u04FFёЁ ]+):\s*(.+)$/);
+    if (m) {
+      const k = m[1].trim().toLowerCase(); const v = m[2].trim();
+      if (k.startsWith('определение'))      cur.definition = v;
+      else if (k.includes('моё определение') || k.includes('мое определение')) cur.myDefinition = v;
+      else if (k.startsWith('контекст'))    cur.context = v;
+      else if (k.startsWith('источник'))    cur.source = v;
+      else if (k.startsWith('статус'))      cur.status = /выуч/i.test(v) ? 'learned' : 'learning';
+      else if (k.startsWith('добавлено'))   cur.createdAt = v;
+    }
+  }
+  if (cur) out.push(cur);
+  return out.filter(t=>t.term);
+}
+document.getElementById('btn-import').addEventListener('click', () => document.getElementById('file-import').click());
+document.getElementById('file-import').addEventListener('change', async e => {
+  const f = e.target.files?.[0]; if (!f) return;
+  const text = await f.text();
+  const parsed = parseMarkdown(text);
+  if (!parsed.length) { toast('Ничего не распознано'); return; }
+  if (!confirm(`Загрузить ${parsed.length} терминов? Они добавятся к существующим.`)) { e.target.value=''; return; }
+  for (const t of parsed) await TermsDB.add(t);
+  State.terms = await TermsDB.all();
+  renderCollection(); renderProfile(); toast(`Добавлено: ${parsed.length}`); vibrate(20);
+  e.target.value = '';
+});
+
+/* ---------- Утилиты ---------- */
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- Service Worker (только в продакшене, не в превью) ---------- */
+(function(){
+  const isIframe = (() => { try { return window.self !== window.top; } catch(e){ return true; } })();
+  const isPreview = location.hostname.includes('id-preview--') || location.hostname.includes('lovableproject.com') || location.hostname.includes('lovable.app');
+  if ('serviceWorker' in navigator && !isIframe && !isPreview) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(()=>{}));
+  } else if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.getRegistrations?.().then(rs => rs.forEach(r => r.unregister()));
+  }
+})();
+
+/* ---------- Старт ---------- */
+(async function init(){
+  await loadAll();
+})();
+</script>
+</body>
+</html>
